@@ -360,8 +360,18 @@ CONFIG_FILE = PROJECT_ROOT / "config" / "telegram_config.json"
 # Claude log paths
 HISTORY_FILE = Path.home() / ".claude" / "history.jsonl"
 PROJECT_MATCH = str(PROJECT_ROOT)
-PROJECT_SLUG = str(PROJECT_ROOT).replace("/", "-").lstrip("-")
+def _claude_project_slug(project_root) -> str:
+    """Claude Code's project-dir name for an absolute path: every non-alphanumeric character
+    becomes '-', so /home/aiciv -> -home-aiciv. The LEADING dash is part of the real directory
+    name and must be kept. A .lstrip("-") here (ticket 4684) pointed LOG_ROOT at a directory
+    that never exists, so the Claude-log forwarder never sent a reply to Telegram."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(project_root))
+
+
+PROJECT_SLUG = _claude_project_slug(PROJECT_ROOT)
 LOG_ROOT = Path.home() / ".claude" / "projects" / PROJECT_SLUG
+if not LOG_ROOT.exists():
+    logger.warning(f"Claude log dir {LOG_ROOT} does not exist yet; replies are not forwarded until it does")
 
 # Telegram limits
 TG_MAX_MESSAGE_LEN = 4096
